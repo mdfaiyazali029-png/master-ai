@@ -1,7 +1,8 @@
 // SCREEN 3: Home dashboard. Image / Video / Code generate + Tools.
 // Kisi doosre brand ka naam ya logo nahi hai. Tools ke button abhi "jald aa raha hai" dikhate hain.
-import { Alert, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { logout } from '../lib/session';
 
