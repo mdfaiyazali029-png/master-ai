@@ -2,8 +2,9 @@
 // "Allow" -> phone ka asli permission popup. "Skip" -> bina poochhe aage.
 // Dono mein aage ka rasta ek hi hai: home.
 import { useState } from 'react';
-import { Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Notifications from 'expo-notifications';
 import { markWelcomeDone } from '../lib/session';
