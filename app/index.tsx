@@ -4,8 +4,9 @@
 //   login hai, welcome baaki  -> welcome
 //   login nahi                -> yahi screen
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { loadSession, saveUser, type User } from '../lib/session';
 import { DEMO_ACCOUNTS, DEMO_MODE, googleSignIn } from '../lib/google';
