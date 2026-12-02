@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
-# Ek hi command: bash dev.sh
-# 1) files copy karta hai  2) har 5 second mein GitHub ke naye badlav kheench kar copy karta hai
-# 3) Expo chalata hai (QR code aata hai). GitHub par file commit karte hi phone par apne-aap badal jaati hai.
+# Codespace khulte hi apne-aap chalta hai (.vscode/tasks.json se). Haath se bhi chala sakte ho: bash dev.sh
+# 1) files copy  2) har 5 second mein GitHub ke naye badlav kheench kar copy  3) Expo tunnel + QR
 cd "$(dirname "$0")"
 trap 'kill 0' EXIT
 
+if [ -z "$EXPO_TOKEN" ]; then
+  echo "EXPO_TOKEN nahi mila. Tunnel login maangega. SETUP.md ka 'Tunnel login ka hal' hissa dekho."
+fi
+
+[ -d expo-app ] || bash setup.sh || exit 1
 bash sync.sh || exit 1
 
 (
@@ -18,4 +22,3 @@ bash sync.sh || exit 1
 ) &
 
 cd expo-app && npx expo start --tunnel
-
