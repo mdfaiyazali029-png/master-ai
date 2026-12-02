@@ -1,0 +1,11 @@
+{
+  "name": "Master AI",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
+  "postCreateCommand": "bash setup.sh",
+  "forwardPorts": [8081],
+  "customizations": {
+    "vscode": {
+      "settings": { "task.allowAutomaticTasks": "on" }
+    }
+  }
+}
