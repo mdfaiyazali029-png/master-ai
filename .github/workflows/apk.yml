@@ -1,6 +1,7 @@
 name: Build APK
 
-# Haath se chalane ke liye: Actions tab -> Build APK -> Run workflow
+# Chalane ke liye: Actions tab -> Build APK -> Run workflow
+# Is workflow ko sync.sh, setup.sh ya Expo app/account ki zaroorat nahi hai.
 on:
   workflow_dispatch:
 
@@ -23,10 +24,49 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Expo project banao aur apni files copy karo
-        run: bash setup.sh
+      - name: Khaali Expo project banao
+        run: npx --yes create-expo-app@latest expo-app --yes
 
-      - name: Android package naam set karo
+      - name: Packages lagao
+        working-directory: expo-app
+        run: npx expo install expo-notifications @react-native-async-storage/async-storage
+
+      - name: Apni app aur lib files copy karo
+        run: |
+          set -e
+          if [ -d expo-app/src ]; then DEST=expo-app/src; else DEST=expo-app; fi
+          rm -rf expo-app/app expo-app/lib "$DEST/app" "$DEST/lib"
+          mkdir -p "$DEST/app" "$DEST/lib"
+          cp -r app/. "$DEST/app/"
+          cp -r lib/. "$DEST/lib/"
+          echo "Code copy hua -> $DEST"
+          ls "$DEST/app" "$DEST/lib"
+
+      - name: Logo images dhoondh kar copy karo
+        run: |
+          set -e
+          mkdir -p expo-app/assets/master-ai
+          missing=0
+          for f in icon.png adaptive-icon.png splash-icon.png splash.png; do
+            src=$(find . -maxdepth 3 -iname "$f" -type f \
+              -not -path "./expo-app/*" -not -path "./.git/*" -not -path "./node_modules/*" | head -n 1)
+            if [ -n "$src" ]; then
+              cp "$src" "expo-app/assets/master-ai/$f"
+              echo "OK: $f <- $src"
+            elif [ "$f" = "splash.png" ]; then
+              echo "Note: splash.png nahi mili (zaroori nahi hai)"
+            else
+              echo "::error::$f repo mein nahi mili. GitHub par upload karo."
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo "Repo mein ye PNG files hain:"
+            find . -maxdepth 3 -iname '*.png' -type f -not -path './expo-app/*' -not -path './.git/*'
+            exit 1
+          fi
+
+      - name: app.json mein naam, package, icon aur splash set karo
         working-directory: expo-app
         run: |
           node <<'JS'
@@ -53,7 +93,11 @@ jobs:
             resizeMode: 'contain',
             backgroundColor: '#FFFFFF'
           }]);
+          for (const p of ['icon.png', 'adaptive-icon.png', 'splash-icon.png']) {
+            if (!fs.existsSync('./assets/master-ai/' + p)) throw new Error(p + ' missing');
+          }
           fs.writeFileSync('app.json', JSON.stringify(j, null, 2));
+          console.log('app.json theek hai');
           JS
 
       - name: Android project banao
