@@ -20,4 +20,9 @@ rm -rf "$DEST/app" "$DEST/lib"
 mkdir -p "$DEST/app" "$DEST/lib"
 cp -r app/. "$DEST/app/"
 cp -r lib/. "$DEST/lib/"
+# Logo/icon wali images (repo ka assets/ folder)
+if [ -d assets ]; then
+  mkdir -p "$APP/assets/master-ai"
+  cp -r assets/. "$APP/assets/master-ai/"
+fi
 echo "Synced -> $DEST/app aur $DEST/lib ($(date +%H:%M:%S))"
