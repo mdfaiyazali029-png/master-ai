@@ -35,7 +35,24 @@ jobs:
           j.expo.name = 'Master AI';
           j.expo.slug = 'master-ai';
           j.expo.scheme = j.expo.scheme || 'masterai';
-          j.expo.android = Object.assign({}, j.expo.android, { package: 'com.masterai.app' });
+          j.expo.icon = './assets/master-ai/icon.png';
+          j.expo.android = Object.assign({}, j.expo.android, {
+            package: 'com.masterai.app',
+            adaptiveIcon: {
+              foregroundImage: './assets/master-ai/adaptive-icon.png',
+              backgroundColor: '#FFFFFF'
+            }
+          });
+          delete j.expo.splash;
+          j.expo.plugins = (j.expo.plugins || []).filter(
+            (p) => (Array.isArray(p) ? p[0] : p) !== 'expo-splash-screen'
+          );
+          j.expo.plugins.push(['expo-splash-screen', {
+            image: './assets/master-ai/splash-icon.png',
+            imageWidth: 220,
+            resizeMode: 'contain',
+            backgroundColor: '#FFFFFF'
+          }]);
           fs.writeFileSync('app.json', JSON.stringify(j, null, 2));
           JS
 
@@ -53,3 +70,4 @@ jobs:
           name: master-ai-apk
           path: expo-app/android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
+          
