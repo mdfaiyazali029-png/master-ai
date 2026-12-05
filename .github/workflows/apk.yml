@@ -30,7 +30,7 @@ jobs:
       - name: Packages lagao
         working-directory: expo-app
         run: |
-          npx expo install expo-notifications @react-native-async-storage/async-storage expo-splash-screen
+        npx expo install expo-notifications @react-native-async-storage/async-storage expo-splash-screen @expo/vector-icons react-native-safe-area-context expo-status-bar
           npx expo install --fix
           ls node_modules/expo-splash-screen/package.json
 
