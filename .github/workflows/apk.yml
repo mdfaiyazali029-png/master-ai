@@ -29,7 +29,10 @@ jobs:
 
       - name: Packages lagao
         working-directory: expo-app
-        run: npx expo install expo-notifications @react-native-async-storage/async-storage expo-splash-screen
+        run: |
+          npx expo install expo-notifications @react-native-async-storage/async-storage expo-splash-screen
+          npx expo install --fix
+          ls node_modules/expo-splash-screen/package.json
 
       - name: Apni app aur lib files copy karo
         run: |
@@ -104,6 +107,10 @@ jobs:
         working-directory: expo-app
         run: npx expo prebuild --platform android
 
+      - name: JS bundle pehle jaancho (asli error yahin dikhega)
+        working-directory: expo-app
+        run: npx expo export --platform android
+
       - name: APK banao
         working-directory: expo-app/android
         run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon
@@ -114,4 +121,3 @@ jobs:
           name: master-ai-apk
           path: expo-app/android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
-          
