@@ -3,13 +3,16 @@ import { useEffect, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
-import { C, Header, useKeyboardOpen } from '../../lib/ui';
+import { useLocalSearchParams } from 'expo-router';
+import { C, Header, useBackToHome, useKeyboardOpen } from '../../lib/ui';
 import { askAI, CHAT_KEY, type Msg } from '../../lib/ai';
 import { spendCredit } from '../../lib/credits';
 
 const SYSTEM = 'Tum Master AI ho, ek madadgaar AI. User jis bhasha mein likhe (Hindi, Hinglish ya English) usi mein chhota aur saaf jawab do.';
 
 export default function Chat() {
+  useBackToHome(false);
+  const { prompt } = useLocalSearchParams<{ prompt?: string }>();
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -19,6 +22,8 @@ export default function Chat() {
   useEffect(() => {
     AsyncStorage.getItem(CHAT_KEY).then((v) => { if (v) setMsgs(JSON.parse(v)); }).catch(() => {});
   }, []);
+
+  useEffect(() => { if (prompt) setText(String(prompt)); }, [prompt]);
 
   const save = (m: Msg[]) => {
     const keep = m.slice(-30);
