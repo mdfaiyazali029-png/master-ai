@@ -30,7 +30,7 @@ jobs:
       - name: Packages lagao
         working-directory: expo-app
         run: |
-          npx expo install expo-router expo-notifications @react-native-async-storage/async-storage expo-splash-screen @expo/vector-icons react-native-safe-area-context expo-status-bar @react-native-google-signin/google-signin
+          npx expo install expo-router expo-notifications @react-native-async-storage/async-storage expo-splash-screen @expo/vector-icons react-native-safe-area-context expo-status-bar expo-blur @react-native-google-signin/google-signin
           npx expo install --fix
           ls node_modules/expo-splash-screen/package.json
 
@@ -42,6 +42,8 @@ jobs:
           mkdir -p "$DEST/app" "$DEST/lib"
           cp -r app/. "$DEST/app/"
           cp -r lib/. "$DEST/lib/"
+          # Purani app/home.tsx hata do, ab Home app/(tabs)/home.tsx mein hai
+          if [ -d "$DEST/app/(tabs)" ]; then rm -f "$DEST/app/home.tsx"; fi
           echo "Code copy hua -> $DEST"
           ls "$DEST/app" "$DEST/lib"
 
