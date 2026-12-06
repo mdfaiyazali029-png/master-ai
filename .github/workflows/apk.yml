@@ -44,6 +44,15 @@ jobs:
           cp -r lib/. "$DEST/lib/"
           # Purani app/home.tsx hata do, ab Home app/(tabs)/home.tsx mein hai
           if [ -d "$DEST/app/(tabs)" ]; then rm -f "$DEST/app/home.tsx"; fi
+          # Agar lib ki files galti se lib/ui/ folder ke andar hain, to unhe seedha lib/ mein le aao
+          if [ -d "$DEST/lib/ui" ]; then
+            cp -r "$DEST/lib/ui/." "$DEST/lib/"
+            rm -rf "$DEST/lib/ui"
+            echo "lib/ui/ ki files lib/ mein le aaye"
+          fi
+          for f in ui ai credits thumbs session google; do
+            ls "$DEST"/lib/$f.* >/dev/null 2>&1 || { echo "::error::lib/$f file nahi mili"; exit 1; }
+          done
           echo "Code copy hua -> $DEST"
           ls "$DEST/app" "$DEST/lib"
 
