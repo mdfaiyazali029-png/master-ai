@@ -1,11 +1,12 @@
 // Sabhi screens ke kaam aane wale chhote hisse: rang, header, credit chip, keyboard.
-import { ReactNode, useEffect, useState } from 'react';
-import { Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { BackHandler, Image, Keyboard, Pressable, StyleSheet, Text, ToastAndroid, View } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { creditText, onCreditsChange } from './credits';
+import type { Thumb as ThumbData } from './thumbs';
 
 export const C = {
   blue: '#0b8bf5',
@@ -26,6 +27,51 @@ export function useKeyboardOpen() {
     return () => { a.remove(); b.remove(); };
   }, []);
   return open;
+}
+
+// Phone ka back button / swipe back:
+//  - Home par: 2 baar dabane par hi app band hoti hai
+//  - Chat/Image/Video par: seedha Home tab par aata hai
+export function useBackToHome(isHome: boolean) {
+  const router = useRouter();
+  const last = useRef(0);
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        if (!isHome) {
+          router.navigate('/home' as any);
+          return true;
+        }
+        const now = Date.now();
+        if (now - last.current < 2000) return false; // doosri baar: app band
+        last.current = now;
+        ToastAndroid.show('Bahar jaane ke liye dobara back dabao', ToastAndroid.SHORT);
+        return true;
+      });
+      return () => sub.remove();
+    }, [isHome, router])
+  );
+}
+
+// Thumbnail: pehle app ka apna chhota thumbnail, internet wali photo mil jaye to uske upar.
+export function Thumb({ item, w, h, children }: { item: ThumbData; w: number; h: number; children?: ReactNode }) {
+  const [ok, setOk] = useState(false);
+  return (
+    <View style={{ width: w, height: h, borderRadius: 12, overflow: 'hidden', backgroundColor: '#c9d2e3' }}>
+      <Image source={{ uri: item.uri }} style={{ width: w, height: h }} resizeMode="cover" />
+      {item.remote ? (
+        <Image
+          source={{ uri: item.remote }}
+          style={{ position: 'absolute', left: 0, top: 0, width: w, height: h, opacity: ok ? 1 : 0 }}
+          resizeMode="cover"
+          onLoad={() => setOk(true)}
+        />
+      ) : null}
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 44, backgroundColor: 'rgba(0,0,0,0.28)' }} />
+      <Text style={{ position: 'absolute', left: 8, bottom: 6, color: '#fff', fontWeight: '700', fontSize: 13 }}>{item.title}</Text>
+      {children}
+    </View>
+  );
 }
 
 export function CreditChip() {
