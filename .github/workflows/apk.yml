@@ -30,7 +30,7 @@ jobs:
       - name: Packages lagao
         working-directory: expo-app
         run: |
-          npx expo install expo-router expo-notifications @react-native-async-storage/async-storage expo-splash-screen @expo/vector-icons react-native-safe-area-context expo-status-bar expo-blur @react-native-google-signin/google-signin
+          npx expo install expo-router expo-notifications @react-native-async-storage/async-storage expo-splash-screen @expo/vector-icons react-native-safe-area-context expo-status-bar expo-blur expo-camera expo-location expo-media-library expo-battery expo-video @react-native-google-signin/google-signin
           npx expo install --fix
           ls node_modules/expo-splash-screen/package.json
 
@@ -107,6 +107,25 @@ jobs:
             resizeMode: 'contain',
             backgroundColor: '#FFFFFF'
           }]);
+          const addPlugin = (name, cfg) => {
+            j.expo.plugins = (j.expo.plugins || []).filter(
+              (p) => (Array.isArray(p) ? p[0] : p) !== name
+            );
+            j.expo.plugins.push(cfg ? [name, cfg] : name);
+          };
+          addPlugin('expo-notifications');
+          addPlugin('expo-camera', {
+            cameraPermission: 'Master AI camera ka istemal karega.',
+            microphonePermission: 'Master AI mike ka istemal karega.',
+            recordAudioAndroid: true
+          });
+          addPlugin('expo-location', {
+            locationWhenInUsePermission: 'Master AI aapki location ka istemal karega.'
+          });
+          addPlugin('expo-media-library', {
+            photosPermission: 'Master AI aapki photos aur videos dekhega.',
+            savePhotosPermission: 'Master AI photos save karega.'
+          });
           for (const p of ['icon.png', 'adaptive-icon.png', 'splash-icon.png']) {
             if (!fs.existsSync('./assets/master-ai/' + p)) throw new Error(p + ' missing');
           }
