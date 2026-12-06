@@ -1,6 +1,7 @@
 // Editor: apna likha hua text AI se sudharwao, chhota/lamba karwao ya anuvad karwao.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 import { BigButton, C, Chip, Header, Row } from '../lib/ui';
 import { askAI } from '../lib/ai';
 import { spendCredit } from '../lib/credits';
@@ -15,11 +16,14 @@ const ACTIONS: { label: string; system: string }[] = [
 ];
 
 export default function EditorScreen() {
+  const { prompt } = useLocalSearchParams<{ prompt?: string }>();
   const [act, setAct] = useState(0);
   const [text, setText] = useState('');
   const [out, setOut] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+
+  useEffect(() => { if (prompt) setText(String(prompt)); }, [prompt]);
 
   const go = async () => {
     const p = text.trim();
