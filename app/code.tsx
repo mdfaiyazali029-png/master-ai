@@ -1,6 +1,7 @@
 // Code generate: batao kya chahiye, AI code likhega.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 import { BigButton, C, Chip, Header, Row } from '../lib/ui';
 import { askAI } from '../lib/ai';
 import { spendCredit } from '../lib/credits';
@@ -8,11 +9,14 @@ import { spendCredit } from '../lib/credits';
 const LANGS = ['JavaScript', 'Python', 'HTML + CSS', 'Kotlin', 'SQL'];
 
 export default function CodeScreen() {
+  const { prompt } = useLocalSearchParams<{ prompt?: string }>();
   const [lang, setLang] = useState(LANGS[0]);
   const [text, setText] = useState('');
   const [out, setOut] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+
+  useEffect(() => { if (prompt) setText(String(prompt)); }, [prompt]);
 
   const go = async () => {
     const p = text.trim();
