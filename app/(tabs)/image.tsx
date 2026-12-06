@@ -2,11 +2,12 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
-import { BigButton, C, Header } from '../../lib/ui';
+import { BigButton, C, Header, useBackToHome } from '../../lib/ui';
 import { imageUrl } from '../../lib/ai';
 import { spendCredit } from '../../lib/credits';
 
 export default function ImageScreen() {
+  useBackToHome(false);
   const { prompt } = useLocalSearchParams<{ prompt?: string }>();
   const [text, setText] = useState('');
   const [url, setUrl] = useState<string | null>(null);
