@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { BigButton, C, Header } from '../../lib/ui';
+import { BigButton, C, Header, useBackToHome } from '../../lib/ui';
 import { VIDEO_THUMBS } from '../../lib/thumbs';
 import { askAI } from '../../lib/ai';
 import { spendCredit } from '../../lib/credits';
@@ -16,6 +16,7 @@ const SYSTEM =
   '3) CAPTION: one short caption in Hinglish with 3 hashtags.';
 
 export default function VideoScreen() {
+  useBackToHome(false);
   const { prompt } = useLocalSearchParams<{ prompt?: string }>();
   const [text, setText] = useState('');
   const [out, setOut] = useState('');
