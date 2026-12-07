@@ -1,10 +1,10 @@
 // Video: free mein seedhi video banana abhi mumkin nahi, isliye yeh AI video ka
 // tayyar prompt + shot list banata hai jo kisi bhi video tool mein daal sakte ho.
 import { useEffect, useState } from 'react';
-import { Image, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { BigButton, C, Header, useBackToHome } from '../../lib/ui';
+import { BigButton, C, Header, Thumb, useBackToHome } from '../../lib/ui';
 import { VIDEO_THUMBS } from '../../lib/thumbs';
 import { askAI } from '../../lib/ai';
 import { spendCredit } from '../../lib/credits';
@@ -48,10 +48,10 @@ export default function VideoScreen() {
         </Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
           {VIDEO_THUMBS.map((x) => (
-            <Pressable key={x.title} style={s.tile} onPress={() => setText(x.prompt)}>
-              <Image source={{ uri: x.uri }} style={s.img} />
-              <View style={s.play}><Ionicons name="play" size={20} color="#fff" /></View>
-              <Text style={s.cap}>{x.title}</Text>
+            <Pressable key={x.title} onPress={() => setText(x.prompt)}>
+              <Thumb item={x} w={96} h={128}>
+                <View style={s.play}><Ionicons name="play" size={20} color="#fff" /></View>
+              </Thumb>
             </Pressable>
           ))}
         </ScrollView>
