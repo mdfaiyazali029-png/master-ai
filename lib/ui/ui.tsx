@@ -53,12 +53,13 @@ export function useBackToHome(isHome: boolean) {
   );
 }
 
-// Thumbnail: pehle app ka apna chhota thumbnail, internet wali photo mil jaye to uske upar.
+// Thumbnail: pehle rang-wala card (hamesha dikhta hai), internet ki photo mile to uske upar.
 export function Thumb({ item, w, h, children }: { item: ThumbData; w: number; h: number; children?: ReactNode }) {
   const [ok, setOk] = useState(false);
   return (
-    <View style={{ width: w, height: h, borderRadius: 12, overflow: 'hidden', backgroundColor: '#c9d2e3' }}>
-      <Image source={{ uri: item.uri }} style={{ width: w, height: h }} resizeMode="cover" />
+    <View style={{ width: w, height: h, borderRadius: 12, overflow: 'hidden', backgroundColor: item.c1 }}>
+      <View style={{ position: 'absolute', left: -w * 0.25, top: h * 0.05, width: w * 1.1, height: w * 1.1, borderRadius: w, backgroundColor: item.c2, opacity: 0.6 }} />
+      <View style={{ position: 'absolute', right: -w * 0.3, top: h * 0.45, width: w * 0.9, height: w * 0.9, borderRadius: w, backgroundColor: item.c3, opacity: 0.7 }} />
       {item.remote ? (
         <Image
           source={{ uri: item.remote }}
@@ -67,7 +68,7 @@ export function Thumb({ item, w, h, children }: { item: ThumbData; w: number; h:
           onLoad={() => setOk(true)}
         />
       ) : null}
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 44, backgroundColor: 'rgba(0,0,0,0.28)' }} />
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 44, backgroundColor: 'rgba(0,0,0,0.3)' }} />
       <Text style={{ position: 'absolute', left: 8, bottom: 6, color: '#fff', fontWeight: '700', fontSize: 13 }}>{item.title}</Text>
       {children}
     </View>
