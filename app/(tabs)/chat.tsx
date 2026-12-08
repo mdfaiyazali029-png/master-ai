@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams } from 'expo-router';
 import { C, Header, useBackToHome, useKeyboardOpen } from '../../lib/ui';
 import { askAI, CHAT_KEY, type Msg } from '../../lib/ai';
-import { spendCredit } from '../../lib/credits';
+import { refundCredit, spendCredit } from '../../lib/credits';
 
 const SYSTEM = 'Tum Master AI ho, ek madadgaar AI. User jis bhasha mein likhe (Hindi, Hinglish ya English) usi mein chhota aur saaf jawab do.';
 
@@ -45,8 +45,9 @@ export default function Chat() {
     try {
       const reply = await askAI(next.slice(-8), SYSTEM);
       save([...next, { role: 'assistant', content: reply || '(khaali jawab)' }]);
-    } catch {
-      save([...next, { role: 'assistant', content: 'Jawab nahi aa paya. Internet dekho aur dobara koshish karo.' }]);
+    } catch (e: any) {
+      await refundCredit();
+      save([...next, { role: 'assistant', content: 'Jawab nahi aaya (credit wapas): ' + String(e?.message ?? e) }]);
     } finally {
       setBusy(false);
     }
