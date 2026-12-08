@@ -1,96 +1,88 @@
-// SCREEN 1: Gmail account chuno.
-// App khulte hi pehle saved login check hota hai:
-//   login + welcome ho chuka -> seedha home
-//   login hai, welcome baaki  -> welcome
-//   login nahi                -> yahi screen
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { loadSession, saveUser, type User } from '../lib/session';
-import { DEMO_ACCOUNTS, DEMO_MODE, googleSignIn } from '../lib/google';
+// Supabase Edge Function "ai": Master AI ke staff (Gemini) tak ka rasta.
+// Secret: GEMINI_API_KEY (Supabase -> Edge Functions -> Secrets mein daalo).
+// Optional: GEMINI_TEXT_MODEL, GEMINI_IMAGE_MODEL (model naam badalne ho to).
+const KEY = Deno.env.get('GEMINI_API_KEY') ?? '';
+const TEXT_MODEL = Deno.env.get('GEMINI_TEXT_MODEL') ?? 'gemini-2.5-flash';
+const IMAGE_MODEL = Deno.env.get('GEMINI_IMAGE_MODEL') ?? 'gemini-2.5-flash-image';
+const BASE = 'https://generativelanguage.googleapis.com/v1beta/models/';
 
-export default function AccountScreen() {
-  const router = useRouter();
-  const [checking, setChecking] = useState(true);
-  const [picked, setPicked] = useState<User | null>(null);
-  const [busy, setBusy] = useState(false);
+const cors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+const json = (o: unknown, status = 200) =>
+  new Response(JSON.stringify(o), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
-  useEffect(() => {
-    (async () => {
-      const s = await loadSession();
-      if (s.user && s.welcomeDone) router.replace('/home');
-      else if (s.user) router.replace('/welcome');
-      else setChecking(false);
-    })();
-  }, []);
-
-  const next = async () => {
-    try {
-      setBusy(true);
-      let user = picked;
-      if (!DEMO_MODE) user = await googleSignIn(); // asli Google chooser
-      if (!user) { Alert.alert('Pehle ek Gmail chuno'); return; }
-      await saveUser(user);
-      router.replace('/welcome'); // -> SCREEN 2
-    } catch (e: any) {
-      Alert.alert('Login nahi hua', e?.message ?? 'Dobara koshish karo');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  if (checking) {
-    return <View style={[s.root, s.center]}><ActivityIndicator size="large" color="#0b8bf5" /></View>;
-  }
-
-  return (
-    <SafeAreaView style={s.root}>
-      <View style={s.center}>
-        <View style={s.logo}>
-          <MaterialCommunityIcons name="head-cog" size={92} color="#fff" />
-        </View>
-        <Text style={s.title}>Master AI</Text>
-      </View>
-
-      <View style={s.bottom}>
-        {DEMO_MODE ? (
-          <>
-            {DEMO_ACCOUNTS.map((a) => {
-              const on = picked?.email === a.email;
-              return (
-                <Pressable key={a.email} onPress={() => setPicked(a)} style={[s.acct, on && s.acctOn]}>
-                  <View style={s.dot}><Text style={s.dotTxt}>{a.email[0].toUpperCase()}</Text></View>
-                  <Text style={s.email} numberOfLines={1}>{a.email}</Text>
-                </Pressable>
-              );
-            })}
-            <Text style={s.note}>Demo accounts. Asli login ke liye lib/google.ts mein DEMO_MODE = false karo.</Text>
-          </>
-        ) : (
-          <Text style={s.note}>NEXT dabane par aapke phone ke Google accounts dikhenge.</Text>
-        )}
-        <Pressable style={[s.next, busy && { opacity: 0.6 }]} onPress={next} disabled={busy}>
-          <Text style={s.nextTxt}>{busy ? '...' : 'NEXT'}</Text>
-        </Pressable>
-      </View>
-    </SafeAreaView>
-  );
+async function gemini(model: string, body: unknown) {
+  const r = await fetch(`${BASE}${model}:generateContent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': KEY },
+    body: JSON.stringify(body),
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(`Gemini ${r.status}: ${d?.error?.message ?? 'error'}`);
+  return d;
 }
 
-const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#fff' },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 18 },
-  logo: { width: 170, height: 170, borderRadius: 85, backgroundColor: '#0b8bf5', alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 40, fontWeight: '800', color: '#000' },
-  bottom: { paddingHorizontal: 28, paddingBottom: 28, gap: 10, alignItems: 'center' },
-  acct: { flexDirection: 'row', alignItems: 'center', gap: 12, width: '100%', backgroundColor: '#e3e5e8', borderRadius: 999, paddingVertical: 10, paddingHorizontal: 14, borderWidth: 2, borderColor: 'transparent' },
-  acctOn: { borderColor: '#0b8bf5', backgroundColor: '#dcecff' },
-  dot: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#1b84ff', alignItems: 'center', justifyContent: 'center' },
-  dotTxt: { color: '#fff', fontWeight: '700' },
-  email: { flex: 1, fontSize: 16, color: '#222' },
-  note: { fontSize: 12, color: '#667', textAlign: 'center' },
-  next: { marginTop: 6, backgroundColor: '#0b8bf5', borderRadius: 999, paddingVertical: 14, paddingHorizontal: 64 },
-  nextTxt: { color: '#fff', fontSize: 22, fontWeight: '800', fontStyle: 'italic' },
+async function oneImage(parts: unknown[]) {
+  const d = await gemini(IMAGE_MODEL, {
+    contents: [{ parts }],
+    generationConfig: { responseModalities: ['TEXT', 'IMAGE'] },
+  });
+  const ps = d?.candidates?.[0]?.content?.parts ?? [];
+  const img = ps.find((p: any) => p.inlineData || p.inline_data);
+  const id = img?.inlineData ?? img?.inline_data;
+  if (!id?.data) throw new Error('Model ne image nahi di: ' + (ps.map((p: any) => p.text).filter(Boolean).join(' ') || 'khaali jawab'));
+  return { b64: id.data as string, mime: (id.mimeType ?? id.mime_type ?? 'image/png') as string };
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
+  try {
+    if (!KEY) return json({ error: 'Server par GEMINI_API_KEY secret set nahi hai.' }, 500);
+    const b = await req.json();
+
+    if (b.action === 'chat') {
+      const msgs = (b.messages ?? []).slice(-12);
+      const d = await gemini(TEXT_MODEL, {
+        systemInstruction: b.system ? { parts: [{ text: String(b.system) }] } : undefined,
+        contents: msgs.map((m: any) => ({
+          role: m.role === 'assistant' ? 'model' : 'user',
+          parts: [{ text: String(m.content).slice(0, 4000) }],
+        })),
+      });
+      const reply = (d?.candidates?.[0]?.content?.parts ?? []).map((p: any) => p.text ?? '').join('').trim();
+      return json({ reply, tool: 'Chat staff (Gemini)' });
+    }
+
+    if (b.action === 'image') {
+      const n = Math.min(Math.max(Number(b.n) || 3, 1), 3);
+      const prompt = String(b.prompt ?? '').slice(0, 1000);
+      const res = await Promise.allSettled(
+        Array.from({ length: n }, (_, i) => oneImage([{ text: `${prompt}\n(Variation ${i + 1} of ${n}, make it distinct.)` }])),
+      );
+      const images = res.filter((x) => x.status === 'fulfilled').map((x: any) => x.value);
+      if (!images.length) {
+        const why = (res[0] as PromiseRejectedResult).reason?.message ?? 'unknown';
+        return json({ error: 'Image nahi bani. ' + why }, 502);
+      }
+      return json({ images, tool: 'Image staff (Gemini)' });
+    }
+
+    if (b.action === 'edit') {
+      const image = await oneImage([
+        { text: String(b.prompt ?? '').slice(0, 1000) },
+        { inlineData: { mimeType: b.mime || 'image/jpeg', data: b.image } },
+      ]);
+      return json({ images: [image], tool: 'Photo staff (Gemini)' });
+    }
+
+    if (b.action === 'video') {
+      return json({ error: 'Video generation ke liye alag provider (paid) jodna hoga. Abhi set nahi hai.' }, 501);
+    }
+
+    return json({ error: 'Unknown action' }, 400);
+  } catch (e) {
+    return json({ error: String((e as Error)?.message ?? e) }, 500);
+  }
 });
