@@ -4,7 +4,7 @@ import { ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-nati
 import { useLocalSearchParams } from 'expo-router';
 import { BigButton, C, Chip, Header, Row } from '../lib/ui';
 import { askAI } from '../lib/ai';
-import { spendCredit } from '../lib/credits';
+import { refundCredit, spendCredit } from '../lib/credits';
 
 const LANGS = ['JavaScript', 'Python', 'HTML + CSS', 'Kotlin', 'SQL'];
 
@@ -26,8 +26,9 @@ export default function CodeScreen() {
     try {
       const sys = `You are a coding assistant. Write ${lang} code for the request. Reply with only the code and short comments. No long explanation.`;
       setOut(await askAI([{ role: 'user', content: p }], sys));
-    } catch {
-      setErr('Nahi ban paya. Internet dekho aur dobara koshish karo.');
+    } catch (e: any) {
+      await refundCredit();
+      setErr('Nahi ban paya (credit wapas): ' + String(e?.message ?? e));
     } finally {
       setBusy(false);
     }
@@ -68,3 +69,4 @@ const s = StyleSheet.create({
   code: { backgroundColor: '#0b1730', borderRadius: 12, padding: 14 },
   codeTxt: { color: '#8be9a8', fontFamily: 'monospace', fontSize: 13, lineHeight: 20 },
 });
+    
