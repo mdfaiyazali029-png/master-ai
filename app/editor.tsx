@@ -4,7 +4,7 @@ import { ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-nati
 import { useLocalSearchParams } from 'expo-router';
 import { BigButton, C, Chip, Header, Row } from '../lib/ui';
 import { askAI } from '../lib/ai';
-import { spendCredit } from '../lib/credits';
+import { refundCredit, spendCredit } from '../lib/credits';
 
 const ACTIONS: { label: string; system: string }[] = [
   { label: 'Sudharo', system: 'Fix spelling, grammar and clarity. Keep the same language and meaning. Reply with only the improved text.' },
@@ -32,8 +32,9 @@ export default function EditorScreen() {
     setErr(''); setBusy(true); setOut('');
     try {
       setOut(await askAI([{ role: 'user', content: p }], ACTIONS[act].system));
-    } catch {
-      setErr('Nahi ho paya. Internet dekho aur dobara koshish karo.');
+    } catch (e: any) {
+      await refundCredit();
+      setErr('Nahi ban paya (credit wapas): ' + String(e?.message ?? e));
     } finally {
       setBusy(false);
     }
@@ -70,3 +71,4 @@ const s = StyleSheet.create({
   card: { backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: C.line, padding: 14 },
   outTxt: { color: C.ink, fontSize: 15, lineHeight: 22 },
 });
+      
