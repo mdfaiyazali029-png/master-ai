@@ -1,64 +1,63 @@
-// AI se baat. Abhi muft Pollinations service use hoti hai (key nahi chahiye).
-// Apna backend ho (jaise Gemini wala) to CHAT_API_URL mein uska link daalo.
-// Backend ko {messages, system} POST par milega aur {reply: "..."} wapas dena hoga.
-export const CHAT_API_URL = '';
+// Master AI ke "staff" tak sab kuch ek hi backend se jaata hai (Supabase Edge Function "ai").
+// Secret keys sirf wahan rehti hain, app mein nahi.
+import { AI_URL, BACKEND_READY, SUPABASE_ANON_KEY } from './config';
 
-// Chat history phone mein is naam se rakhi jaati hai
 export const CHAT_KEY = 'masterai_chat';
-
 export type Msg = { role: 'user' | 'assistant'; content: string };
+export type Pic = { uri: string; tool: string };
 
-async function timed(url: string, init: RequestInit = {}, ms = 45000) {
+async function call(action: string, body: object, ms = 90000): Promise<any> {
+  if (!BACKEND_READY) {
+    throw new Error('Backend set nahi hai. lib/config.ts mein SUPABASE_URL aur SUPABASE_ANON_KEY daalo.');
+  }
   const c = new AbortController();
   const t = setTimeout(() => c.abort(), ms);
   try {
-    return await fetch(url, { ...init, signal: c.signal });
+    const r = await fetch(AI_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: 'Bearer ' + SUPABASE_ANON_KEY,
+      },
+      body: JSON.stringify({ action, ...body }),
+      signal: c.signal,
+    });
+    const txt = await r.text();
+    let d: any = {};
+    try { d = JSON.parse(txt); } catch {}
+    if (!r.ok) throw new Error(d?.error || 'Server ' + r.status + ': ' + txt.slice(0, 160));
+    return d;
+  } catch (e: any) {
+    if (e?.name === 'AbortError') throw new Error('Bahut der lagi (timeout). Dobara koshish karo.');
+    throw e;
   } finally {
     clearTimeout(t);
   }
 }
 
 export async function askAI(messages: Msg[], system?: string): Promise<string> {
-  if (CHAT_API_URL) {
-    const r = await timed(CHAT_API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages, system }),
-    });
-    if (!r.ok) throw new Error('Server ' + r.status);
-    const d = await r.json();
-    return String(d.reply ?? d.text ?? '').trim();
-  }
-
-  const all = system ? [{ role: 'system', content: system }, ...messages] : messages;
-  try {
-    const r = await timed('https://text.pollinations.ai/openai', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: 'openai', messages: all }),
-    });
-    if (r.ok) {
-      const d = await r.json();
-      const t = d?.choices?.[0]?.message?.content;
-      if (t) return String(t).trim();
-    }
-  } catch {}
-
-  // Doosra rasta: seedha link
-  const prompt =
-    (system ? system + '\n\n' : '') +
-    messages.map((m) => (m.role === 'user' ? 'User: ' : 'AI: ') + m.content).join('\n') +
-    '\nAI:';
-  const r2 = await timed('https://text.pollinations.ai/' + encodeURIComponent(prompt.slice(-1500)));
-  if (!r2.ok) throw new Error('AI service ' + r2.status);
-  return (await r2.text()).trim();
+  const d = await call('chat', { messages, system });
+  const t = String(d.reply ?? '').trim();
+  if (!t) throw new Error('AI ne khaali jawab diya.');
+  return t;
 }
 
-export function imageUrl(prompt: string): string {
-  return (
-    'https://image.pollinations.ai/prompt/' +
-    encodeURIComponent(prompt) +
-    '?width=768&height=768&nologo=true&seed=' +
-    Date.now()
-  );
+// n image options (2-3). Har option ek data: uri hai.
+export async function generateImages(prompt: string, n = 3): Promise<Pic[]> {
+  const d = await call('image', { prompt, n });
+  const pics: Pic[] = (d.images ?? []).map((x: any) => ({
+    uri: `data:${x.mime || 'image/png'};base64,${x.b64}`,
+    tool: String(d.tool ?? 'Image staff'),
+  }));
+  if (!pics.length) throw new Error('Koi image nahi mili.');
+  return pics;
+}
+
+// Photo + hukum -> nayi/edit hui photo
+export async function editPhoto(b64: string, mime: string, prompt: string): Promise<Pic> {
+  const d = await call('edit', { image: b64, mime, prompt });
+  const x = d.images?.[0];
+  if (!x) throw new Error('Edit hui image nahi mili.');
+  return { uri: `data:${x.mime || 'image/png'};base64,${x.b64}`, tool: String(d.tool ?? 'Photo staff') };
 }
