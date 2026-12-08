@@ -14,6 +14,7 @@ const TOOLS: { name: string; icon: keyof typeof Ionicons.glyphMap; to: string }[
   { name: 'Video', icon: 'videocam', to: '/video' },
   { name: 'Code', icon: 'code-slash', to: '/code' },
   { name: 'Editor', icon: 'create', to: '/editor' },
+  { name: 'Photo edit', icon: 'color-wand', to: '/photo' },
   { name: 'Cleaner', icon: 'sparkles', to: '/cleaner' },
   { name: 'Aur', icon: 'ellipsis-horizontal', to: '/more' },
 ];
