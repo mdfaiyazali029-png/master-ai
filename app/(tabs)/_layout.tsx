@@ -1,7 +1,6 @@
-// Neeche ka glass bar: Home, Chat, Image, Video.
+// Neeche ka glass-jaisa bar: Home, Chat, Image, Video. (Asli blur hata diya, kyunki woh phone par crash kar sakta hai.)
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Tabs } from 'expo-router';
-import { BlurView } from 'expo-blur';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardOpen } from '../../lib/ui';
@@ -19,8 +18,8 @@ function GlassBar({ state, navigation }: any) {
   if (kb) return null; // keyboard khulte hi bar hat jaye
 
   return (
-    <View style={[s.wrap, { bottom: insets.bottom + 10 }]} pointerEvents="box-none">
-      <BlurView intensity={45} tint="light" experimentalBlurMethod="dimezisBlurView" style={s.bar}>
+    <View style={[s.wrap, { bottom: Math.max(insets.bottom, 8) + 16 }]} pointerEvents="box-none">
+      <View style={s.bar}>
         {state.routes.map((route: any, i: number) => {
           const meta = ICONS[route.name];
           if (!meta) return null;
@@ -40,7 +39,7 @@ function GlassBar({ state, navigation }: any) {
             </Pressable>
           );
         })}
-      </BlurView>
+      </View>
     </View>
   );
 }
@@ -65,9 +64,14 @@ const s = StyleSheet.create({
     padding: 8,
     borderRadius: 30,
     overflow: 'hidden',
-    backgroundColor: 'rgba(255,255,255,0.45)',
+    backgroundColor: 'rgba(255,255,255,0.82)',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.8)',
+    borderColor: 'rgba(255,255,255,0.95)',
+    elevation: 8,
+    shadowColor: '#000',
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
   },
   pill: { width: 68, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
   pillOn: { backgroundColor: '#0b8bf5' },
