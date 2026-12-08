@@ -7,7 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { BigButton, C, Header, Thumb, useBackToHome } from '../../lib/ui';
 import { VIDEO_THUMBS } from '../../lib/thumbs';
 import { askAI } from '../../lib/ai';
-import { spendCredit } from '../../lib/credits';
+import { refundCredit, spendCredit } from '../../lib/credits';
 
 const SYSTEM =
   'You are a video prompt engineer. For the idea the user gives, reply in this format only: ' +
@@ -32,8 +32,9 @@ export default function VideoScreen() {
     setErr(''); setBusy(true); setOut('');
     try {
       setOut(await askAI([{ role: 'user', content: p }], SYSTEM));
-    } catch {
-      setErr('Nahi ban paya. Internet dekho aur dobara koshish karo.');
+    } catch (e: any) {
+      await refundCredit();
+      setErr('Nahi ban paya (credit wapas): ' + String(e?.message ?? e));
     } finally {
       setBusy(false);
     }
