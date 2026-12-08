@@ -34,11 +34,19 @@ export async function creditText(): Promise<string> {
   return `${left} credit · ${Math.floor(m / 60)}h ${m % 60}m`;
 }
 
-export async function spendCredit(): Promise<boolean> {
+export async function spendCredit(n = 1): Promise<boolean> {
   const u = await read();
-  if (u.used >= LIMIT) return false;
-  u.used += 1;
+  if (u.used + n > LIMIT) return false;
+  u.used += n;
   try { await AsyncStorage.setItem(KEY, JSON.stringify(u)); } catch {}
   listeners.forEach((f) => f());
   return true;
+}
+
+// Kaam fail ho jaye to credit wapas
+export async function refundCredit(n = 1) {
+  const u = await read();
+  u.used = Math.max(0, u.used - n);
+  try { await AsyncStorage.setItem(KEY, JSON.stringify(u)); } catch {}
+  listeners.forEach((f) => f());
 }
