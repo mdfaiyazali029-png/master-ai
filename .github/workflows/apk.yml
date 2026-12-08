@@ -30,7 +30,7 @@ jobs:
       - name: Packages lagao
         working-directory: expo-app
         run: |
-          npx expo install expo-router expo-notifications @react-native-async-storage/async-storage expo-splash-screen @expo/vector-icons react-native-safe-area-context expo-status-bar expo-blur expo-camera expo-location expo-media-library expo-battery expo-video @react-native-google-signin/google-signin
+          npx expo install expo-router expo-notifications @react-native-async-storage/async-storage expo-splash-screen @expo/vector-icons react-native-safe-area-context expo-status-bar expo-image-picker expo-camera expo-location expo-media-library expo-battery expo-video @react-native-google-signin/google-signin
           npx expo install --fix
           ls node_modules/expo-splash-screen/package.json
 
@@ -50,7 +50,7 @@ jobs:
             rm -rf "$DEST/lib/ui"
             echo "lib/ui/ ki files lib/ mein le aaye"
           fi
-          for f in ui ai credits thumbs session google; do
+          for f in ui ai config credits thumbs session google; do
             ls "$DEST"/lib/$f.* >/dev/null 2>&1 || { echo "::error::lib/$f file nahi mili"; exit 1; }
           done
           echo "Code copy hua -> $DEST"
@@ -118,6 +118,10 @@ jobs:
             cameraPermission: 'Master AI camera ka istemal karega.',
             microphonePermission: 'Master AI mike ka istemal karega.',
             recordAudioAndroid: true
+          });
+          addPlugin('expo-image-picker', {
+            photosPermission: 'Master AI aapki photo edit ke liye chunega.',
+            cameraPermission: 'Master AI camera se photo lega.'
           });
           addPlugin('expo-location', {
             locationWhenInUsePermission: 'Master AI aapki location ka istemal karega.'
