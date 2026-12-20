@@ -1,28 +1,31 @@
+// master-ai/app/_layout.tsx
+// Build-safe: koi ../lib/ import nahi. Error logger isi file mein hai.
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { installErrorLogger } from '../lib/errorLog';
-
-installErrorLogger();
 
 // JS ki galti par poori app band hone ki jagah error screen dikhe
 export { ErrorBoundary } from 'expo-router';
 
-// Flow: index (Gmail) -> welcome (permission) -> (tabs) (Home/Chat/Image/Video)
-// Tools ki alag screens (code, editor, photo, cleaner, more) tabs ke upar khulti hain.
+// Chhota built-in error logger (lib/errorLog ki zaroorat nahi)
+const g: any = globalThis;
+if (g.ErrorUtils && !g.__masterAiLoggerInstalled) {
+  g.__masterAiLoggerInstalled = true;
+  const previous = g.ErrorUtils.getGlobalHandler?.();
+  g.ErrorUtils.setGlobalHandler((error: any, isFatal?: boolean) => {
+    try {
+      console.error('[Master AI]', isFatal ? 'FATAL' : 'ERROR', error);
+    } catch {}
+    previous?.(error, isFatal);
+  });
+}
+
+// Flow: index -> welcome -> (tabs). Baaki screens (code, editor, photo,
+// cleaner, more) Expo Router khud file ke naam se pehchan leta hai.
 export default function RootLayout() {
   return (
     <>
       <StatusBar style="auto" />
-      <Stack screenOptions={{ headerShown: false, animation: 'fade' }}>
-        <Stack.Screen name="index" />
-        <Stack.Screen name="welcome" />
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="code" />
-        <Stack.Screen name="editor" />
-        <Stack.Screen name="photo" />
-        <Stack.Screen name="cleaner" />
-        <Stack.Screen name="more" />
-      </Stack>
+      <Stack screenOptions={{ headerShown: false, animation: 'fade' }} />
     </>
   );
 }
