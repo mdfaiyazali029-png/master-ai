@@ -1,9 +1,10 @@
-// Neeche ka glass-jaisa bar: Home, Chat, Image, Video. (Asli blur hata diya, kyunki woh phone par crash kar sakta hai.)
-import { Pressable, StyleSheet, View } from 'react-native';
+// master-ai/app/(tabs)/_layout.tsx
+// Build-safe: koi ../../lib/ import nahi. Tabs: Home, Chat, Image, Video.
+import { useEffect, useState } from 'react';
+import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useKeyboardOpen } from '../../lib/ui';
 
 const ICONS: Record<string, { icon: keyof typeof Ionicons.glyphMap; label: string }> = {
   home: { icon: 'home', label: 'Home' },
@@ -12,20 +13,38 @@ const ICONS: Record<string, { icon: keyof typeof Ionicons.glyphMap; label: strin
   video: { icon: 'play-circle', label: 'Video' },
 };
 
+// lib/ui se alag, yahin define (missing-file error se bachne ke liye)
+function useKeyboardOpen() {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', () => setOpen(true));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setOpen(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  return open;
+}
+
 function GlassBar({ state, navigation }: any) {
   const insets = useSafeAreaInsets();
   const kb = useKeyboardOpen();
   if (kb) return null; // keyboard khulte hi bar hat jaye
 
   return (
-    <View style={[s.wrap, { bottom: Math.max(insets.bottom, 8) + 16 }]} pointerEvents="box-none">
+    <View style={[s.wrap, { bottom: Math.max(insets.bottom, 8) + 16 }]}>
       <View style={s.bar}>
         {state.routes.map((route: any, i: number) => {
           const meta = ICONS[route.name];
           if (!meta) return null;
           const focused = state.index === i;
           const press = () => {
-            const e = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+            const e = navigation.emit({
+              type: 'tabPress',
+              target: route.key,
+              canPreventDefault: true,
+            });
             if (!focused && !e.defaultPrevented) navigation.navigate(route.name);
           };
           return (
