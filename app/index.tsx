@@ -1,40 +1,33 @@
-// master-ai/app/index.tsx  (SAFE version)
-// Startup par kuch bhi throw nahi karega. Session padhna try/catch + 3 sec timeout ke andar.
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
-import { Redirect } from 'expo-router';
+// master-ai/app/index.tsx  (TEMPORARY DEBUG version)
+// Koi lib import nahi, koi redirect nahi. Sirf yeh dekhna hai ki app khulti hai ya nahi.
+import { Pressable, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
 
 export default function Index() {
-  const [target, setTarget] = useState<string | null>(null);
+  const router = useRouter();
 
-  useEffect(() => {
-    let alive = true;
-    (async () => {
-      let next = '/welcome';
-      try {
-        // require yahin, taaki AsyncStorage ka koi import-time error bhi pakda jaaye
-        const { loadSession } = require('../lib/session');
-        const s: any = await Promise.race([
-          loadSession(),
-          new Promise((resolve) => setTimeout(() => resolve(null), 3000)),
-        ]);
-        if (s && s.welcomeDone) next = '/(tabs)/home';
-      } catch {
-        // kuch bhi galat ho: welcome screen par bhej do
-      }
-      if (alive) setTarget(next);
-    })();
-    return () => {
-      alive = false;
-    };
-  }, []);
+  const go = (path: string) => {
+    try {
+      router.push(path as any);
+    } catch (e) {
+      console.error('nav failed', e);
+    }
+  };
 
-  if (!target) {
-    return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' }}>
-        <ActivityIndicator size="large" color="#0b8bf5" />
-      </View>
-    );
-  }
-  return <Redirect href={target as any} />;
+  const Btn = ({ label, path }: { label: string; path: string }) => (
+    <Pressable
+      onPress={() => go(path)}
+      style={{ backgroundColor: '#0b8bf5', paddingVertical: 14, paddingHorizontal: 24, borderRadius: 12, marginTop: 14 }}
+    >
+      <Text style={{ color: '#fff', fontSize: 16 }}>{label}</Text>
+    </Pressable>
+  );
+
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' }}>
+      <Text style={{ fontSize: 32, fontWeight: '700' }}>Debug OK</Text>
+      <Btn label="Welcome kholo" path="/welcome" />
+      <Btn label="Tabs kholo" path="/(tabs)/home" />
+    </View>
+  );
 }
