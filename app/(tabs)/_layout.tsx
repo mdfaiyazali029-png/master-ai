@@ -1,98 +1,47 @@
-// master-ai/app/(tabs)/_layout.tsx
-// Build-safe: koi ../../lib/ import nahi. Tabs: Home, Chat, Image, Video.
-import { useEffect, useState } from 'react';
-import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
-import { Tabs } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+// master-ai/app/_layout.tsx
+// Root: custom ErrorBoundary (white screen nahi) + global handler (release mein app exit nahi).
+import { Pressable, Text, View } from 'react-native';
+import { Stack } from 'expo-router';
+import type { ErrorBoundaryProps } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 
-const ICONS: Record<string, { icon: keyof typeof Ionicons.glyphMap; label: string }> = {
-  home: { icon: 'home', label: 'Home' },
-  chat: { icon: 'chatbubble-ellipses', label: 'Chat' },
-  image: { icon: 'image', label: 'Image' },
-  video: { icon: 'play-circle', label: 'Video' },
-};
-
-// lib/ui se alag, yahin define (missing-file error se bachne ke liye)
-function useKeyboardOpen() {
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    const show = Keyboard.addListener('keyboardDidShow', () => setOpen(true));
-    const hide = Keyboard.addListener('keyboardDidHide', () => setOpen(false));
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, []);
-  return open;
-}
-
-function GlassBar({ state, navigation }: any) {
-  const insets = useSafeAreaInsets();
-  const kb = useKeyboardOpen();
-  if (kb) return null; // keyboard khulte hi bar hat jaye
-
+// Render ki galti par white screen/exit ki jagah yeh screen
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   return (
-    <View style={[s.wrap, { bottom: Math.max(insets.bottom, 8) + 16 }]}>
-      <View style={s.bar}>
-        {state.routes.map((route: any, i: number) => {
-          const meta = ICONS[route.name];
-          if (!meta) return null;
-          const focused = state.index === i;
-          const press = () => {
-            const e = navigation.emit({
-              type: 'tabPress',
-              target: route.key,
-              canPreventDefault: true,
-            });
-            if (!focused && !e.defaultPrevented) navigation.navigate(route.name);
-          };
-          return (
-            <Pressable
-              key={route.key}
-              onPress={press}
-              accessibilityLabel={meta.label}
-              style={[s.pill, focused ? s.pillOn : s.pillOff]}
-            >
-              <Ionicons name={meta.icon} size={26} color="#fff" />
-            </Pressable>
-          );
-        })}
-      </View>
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: '#fff' }}>
+      <Text style={{ fontSize: 20, fontWeight: '700', marginBottom: 8 }}>Kuch gadbad ho gayi</Text>
+      <Text style={{ color: '#555', textAlign: 'center', marginBottom: 20 }} numberOfLines={6}>
+        {String(error?.message ?? error)}
+      </Text>
+      <Pressable
+        onPress={retry}
+        style={{ backgroundColor: '#0b8bf5', paddingVertical: 12, paddingHorizontal: 24, borderRadius: 12 }}
+      >
+        <Text style={{ color: '#fff', fontSize: 16 }}>Dobara try karo</Text>
+      </Pressable>
     </View>
   );
 }
 
-export default function TabsLayout() {
-  return (
-    <Tabs tabBar={(p) => <GlassBar {...p} />} screenOptions={{ headerShown: false }}>
-      <Tabs.Screen name="home" />
-      <Tabs.Screen name="chat" />
-      <Tabs.Screen name="image" />
-      <Tabs.Screen name="video" />
-    </Tabs>
-  );
+// Global handler: release APK mein JS ki fatal error par app launcher par exit na ho.
+// (Debug mein asli behaviour rehta hai.)
+const g: any = globalThis;
+if (g.ErrorUtils && !g.__masterAiHandlerInstalled) {
+  g.__masterAiHandlerInstalled = true;
+  const previous = g.ErrorUtils.getGlobalHandler?.();
+  g.ErrorUtils.setGlobalHandler((error: any, isFatal?: boolean) => {
+    try {
+      console.error('[Master AI]', isFatal ? 'FATAL' : 'ERROR', error);
+    } catch {}
+    if (__DEV__) previous?.(error, isFatal);
+  });
 }
 
-const s = StyleSheet.create({
-  wrap: { position: 'absolute', left: 16, right: 16 },
-  bar: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
-    padding: 8,
-    borderRadius: 30,
-    overflow: 'hidden',
-    backgroundColor: 'rgba(255,255,255,0.82)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.95)',
-    elevation: 8,
-    shadowColor: '#000',
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-  },
-  pill: { width: 68, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
-  pillOn: { backgroundColor: '#0b8bf5' },
-  pillOff: { backgroundColor: 'rgba(11,139,245,0.55)' },
-});
+export default function RootLayout() {
+  return (
+    <>
+      <StatusBar style="auto" />
+      <Stack screenOptions={{ headerShown: false, animation: 'fade' }} />
+    </>
+  );
+}
